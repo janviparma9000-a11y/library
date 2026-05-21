@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bibliotheca — Online Library System</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #c9a84c;
+    --accent2: #e8c87a;
+    --text: #f0ede8;
+    --text-muted: #8a8799;
+    --text-dim: #5a5870;
+    --danger: #e05555;
+    --success: #55c99a;
+    --info: #5599e0;
+    --radius: 12px;
+    --radius-lg: 20px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0;
+    width: 100%;
+    z-index: 100;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .nav-logo span { color: var(--text); }
+
+  .nav-links {
+    display: flex;
+    gap: 8px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 8px 16px;
+    border-radius: 8px;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+
+  .nav-links a:hover, .nav-links a.active {
+    color: var(--text);
+    background: var(--surface2);
+  }
+
+  .nav-cta {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .btn {
+    padding: 9px 20px;
+    border-radius: 9px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    outline: none;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+
+  .btn-ghost:hover {
+    color: var(--text);
+    border-color: var(--accent);
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0a0a0f;
+  }
+
+  .btn-primary:hover {
+    background: var(--accent2);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(201,168,76,0.3);
+  }
+
+  .btn-danger {
+    background: var(--danger);
+    color: #fff;
+  }
+
+  .btn-success {
+    background: var(--success);
+    color: #0a0a0f;
+  }
+
+  .btn-lg {
+    padding: 14px 32px;
+    font-size: 1rem;
+    border-radius: var(--radius);
+  }
+
+  .btn-full { width: 100%; }
+
+  /* PAGES */
+  .page {
+    display: none;
+    min-height: 100vh;
+    padding-top: 64px;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .page.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* HOME PAGE */
+  .hero {
+    position: relative;
+    min-height: calc(100vh - 64px);
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 70% 50%, rgba(201,168,76,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse 40% 40% at 20% 80%, rgba(85,153,224,0.06) 0%, transparent 50%);
+  }
+
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(var(--border) 1px, transparent 1px),
+                      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 60px 60px;
+    opacity: 0.3;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+  }
+
+  .hero-content {
+    position: relative;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 80px 40px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+  }
+
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(201,168,76,0.1);
+    border: 1px solid rgba(201,168,76,0.3);
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 24px;
+  }
+
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin-bottom: 20px;
+  }
+
+  .hero-title em {
+    font-style: normal;
+    color: var(--accent);
+  }
+
+  .hero-desc {
+    color: var(--text-muted);
+    font-size: 1.05rem;
+    line-height: 1.7;
+    margin-bottom: 36px;
+    max-width: 480px;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 32px;
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+  }
+
+  .stat-item { text-align: center; }
+  .stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--accent);
+    display: block;
+  }
+  .stat-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* Book card stack visual */
+  .hero-visual {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    height: 420px;
+  }
+
+  .book-stack {
+    position: relative;
+    width: 220px;
+    height: 300px;
+  }
+
+  .book-card-vis {
+    position: absolute;
+    width: 200px;
+    height: 270px;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 20px;
+    border: 1px solid;
+    transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .book-card-vis:nth-child(1) {
+    background: linear-gradient(135deg, #1a1a30, #2a2045);
+    border-color: rgba(85,153,224,0.3);
+    transform: rotate(-8deg) translateX(-30px) translateY(20px);
+    z-index: 1;
+  }
+
+  .book-card-vis:nth-child(2) {
+    background: linear-gradient(135deg, #1a2a1a, #1a3020);
+    border-color: rgba(85,201,154,0.3);
+    transform: rotate(-3deg) translateX(-10px) translateY(10px);
+    z-index: 2;
+  }
+
+  .book-card-vis:nth-child(3) {
+    background: linear-gradient(135deg, #2a1a0a, #3a2510);
+    border-color: rgba(201,168,76,0.4);
+    transform: rotate(2deg);
+    z-index: 3;
+  }
+
+  .book-stack:hover .book-card-vis:nth-child(1) { transform: rotate(-12deg) translateX(-50px) translateY(30px); }
+  .book-stack:hover .book-card-vis:nth-child(2) { transform: rotate(-5deg) translateX(-20px) translateY(15px); }
+
+  .book-card-vis .book-genre {
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  .book-card-vis .book-title-vis {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  .book-card-vis .book-author-vis {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* FEATURES */
+  .features-section {
+    padding: 80px 40px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.2rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+    letter-spacing: -0.02em;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 48px;
+  }
+
+  .feature-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .feature-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at top right, rgba(201,168,76,0.05), transparent 60%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .feature-card:hover { border-color: rgba(201,168,76,0.3); transform: translateY(-4px); }
+  .feature-card:hover::before { opacity: 1; }
+
+  .feature-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    margin-bottom: 16px;
+  }
+
+  .feature-card h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    margin-bottom: 10px;
+  }
+
+  .feature-card p {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  /* FORM PAGES */
+  .form-page-wrap {
+    min-height: calc(100vh - 64px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 24px;
+    position: relative;
+  }
+
+  .form-page-bg {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 60% at 30% 50%, rgba(201,168,76,0.05), transparent 60%);
+  }
+
+  .form-card {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 48px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.5);
+  }
+
+  .form-card-wide { max-width: 600px; }
+
+  .form-header { margin-bottom: 32px; }
+
+  .form-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+
+  .form-header p { color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; }
+
+  .form-group { margin-bottom: 20px; }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: all 0.2s;
+    appearance: none;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    background: rgba(201,168,76,0.05);
+    box-shadow: 0 0 0 3px rgba(201,168,76,0.1);
+  }
+
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a8799' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+  }
+
+  select option { background: var(--surface2); }
+
+  textarea { resize: vertical; min-height: 100px; }
+
+  .form-footer {
+    margin-top: 8px;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .form-footer a {
+    color: var(--accent);
+    cursor: pointer;
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .form-footer a:hover { text-decoration: underline; }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 24px 0;
+    color: var(--text-dim);
+    font-size: 0.8rem;
+  }
+
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* BOOKS PAGE */
+  .books-page {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 48px 40px;
+  }
+
+  .books-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .books-header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.2rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .books-controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .search-input {
+    position: relative;
+    flex: 1;
+    min-width: 260px;
+  }
+
+  .search-input input {
+    padding-left: 44px;
+  }
+
+  .search-input::before {
+    content: '🔍';
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.9rem;
+    z-index: 1;
+  }
+
+  .books-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 20px;
+  }
+
+  .book-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+
+  .book-card:hover {
+    border-color: rgba(201,168,76,0.4);
+    transform: translateY(-6px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+  }
+
+  .book-cover {
+    height: 180px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .book-cover::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background: linear-gradient(transparent, var(--surface));
+  }
+
+  .book-info {
+    padding: 16px 20px 20px;
+  }
+
+  .book-genre-tag {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(201,168,76,0.1);
+    padding: 3px 10px;
+    border-radius: 100px;
+    display: inline-block;
+    margin-bottom: 10px;
+  }
+
+  .book-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+    line-height: 1.3;
+  }
+
+  .book-author {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .book-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .book-avail {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .dot-green { background: var(--success); }
+  .dot-red { background: var(--danger); }
+
+  .book-rating {
+    font-size: 0.75rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    animation: fadeIn 0.2s ease;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 36px;
+    position: relative;
+    animation: slideUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(40px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    transition: all 0.2s;
+  }
+
+  .modal-close:hover { color: var(--text); border-color: var(--accent); }
+
+  .modal-book-info {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    margin-bottom: 28px;
+  }
+
+  .modal-book-cover {
+    width: 80px;
+    height: 110px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    flex-shrink: 0;
+  }
+
+  .modal-book-details h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .modal-book-details .author { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 10px; }
+
+  /* TOAST */
+  .toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 500;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .toast {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 20px;
+    min-width: 300px;
+    max-width: 380px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+    animation: slideInRight 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes slideInRight {
+    from { opacity: 0; transform: translateX(100px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .toast-icon { font-size: 1.2rem; flex-shrink: 0; }
+  .toast-content { flex: 1; }
+  .toast-title { font-weight: 600; font-size: 0.9rem; margin-bottom: 2px; }
+  .toast-msg { font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; }
+
+  .toast.success { border-color: rgba(85,201,154,0.4); }
+  .toast.error { border-color: rgba(224,85,85,0.4); }
+  .toast.info { border-color: rgba(85,153,224,0.4); }
+
+  /* ABOUT PAGE */
+  .about-page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 72px 40px;
+  }
+
+  .about-hero {
+    text-align: center;
+    margin-bottom: 80px;
+  }
+
+  .about-hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 3rem;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    margin-bottom: 20px;
+  }
+
+  .about-hero h1 em { font-style: normal; color: var(--accent); }
+
+  .about-hero p {
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    line-height: 1.8;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 60px;
+  }
+
+  .about-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 32px;
+  }
+
+  .about-card h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+
+  .about-card p { color: var(--text-muted); font-size: 0.9rem; line-height: 1.7; }
+
+  .team-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 48px;
+  }
+
+  .team-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px 24px;
+    text-align: center;
+    transition: all 0.3s;
+  }
+
+  .team-card:hover { border-color: rgba(201,168,76,0.3); transform: translateY(-4px); }
+
+  .team-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    margin: 0 auto 14px;
+    background: var(--surface2);
+    border: 2px solid var(--border);
+  }
+
+  .team-card h4 { font-weight: 600; margin-bottom: 4px; }
+  .team-card .role { font-size: 0.8rem; color: var(--accent); font-weight: 500; }
+
+  /* CONTACT PAGE */
+  .contact-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 72px 40px;
+    align-items: start;
+  }
+
+  .contact-info h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 20px;
+    line-height: 1.2;
+  }
+
+  .contact-info p { color: var(--text-muted); line-height: 1.7; margin-bottom: 36px; }
+
+  .contact-items { display: flex; flex-direction: column; gap: 20px; }
+
+  .contact-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  .contact-item-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  .contact-item-text h4 { font-size: 0.85rem; font-weight: 600; margin-bottom: 2px; }
+  .contact-item-text p { font-size: 0.85rem; color: var(--text-muted); margin: 0; }
+
+  /* DASHBOARD (after login) */
+  .dashboard {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 48px 40px;
+  }
+
+  .dashboard-header {
+    margin-bottom: 40px;
+  }
+
+  .dashboard-header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .dashboard-header p { color: var(--text-muted); }
+
+  .dashboard-cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .d-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+  }
+
+  .d-card .d-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .d-card .d-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .my-books-section h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+  }
+
+  .my-book-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 10px;
+    transition: all 0.2s;
+  }
+
+  .my-book-row:hover { border-color: var(--border); background: var(--surface2); }
+
+  .my-book-icon {
+    width: 44px;
+    height: 60px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+  }
+
+  .my-book-info { flex: 1; }
+  .my-book-info h4 { font-family: 'Playfair Display', serif; font-weight: 600; margin-bottom: 2px; }
+  .my-book-info p { font-size: 0.8rem; color: var(--text-muted); }
+
+  .my-book-due {
+    text-align: right;
+  }
+
+  .my-book-due .due-date { font-size: 0.8rem; color: var(--text-muted); }
+  .my-book-due .due-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); }
+
+  /* STATUS BADGES */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 100px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .badge-active { background: rgba(85,201,154,0.15); color: var(--success); }
+  .badge-overdue { background: rgba(224,85,85,0.15); color: var(--danger); }
+
+  /* WHATSAPP NOTICE */
+  .wa-notice {
+    background: rgba(37,211,102,0.08);
+    border: 1px solid rgba(37,211,102,0.25);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    font-size: 0.85rem;
+    color: #25d366;
+  }
+
+  .wa-notice strong { font-weight: 600; }
+
+  /* MISC */
+  .text-accent { color: var(--accent); }
+  .mono { font-family: 'DM Mono', monospace; font-size: 0.8rem; }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--text-muted);
+  }
+
+  .empty-state .empty-icon { font-size: 3rem; margin-bottom: 16px; }
+  .empty-state h3 { font-family: 'Playfair Display', serif; font-size: 1.3rem; margin-bottom: 8px; color: var(--text); }
+
+  /* USER INFO BAR */
+  .user-bar {
+    display: none;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .user-bar.visible { display: flex; }
+
+  .user-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(201,168,76,0.2);
+    border: 2px solid var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .user-name { font-size: 0.85rem; font-weight: 600; }
+
+  @media (max-width: 768px) {
+    nav { padding: 0 20px; }
+    .nav-links { display: none; }
+    .hero-content { grid-template-columns: 1fr; gap: 40px; }
+    .hero-visual { display: none; }
+    .features-grid, .about-grid, .team-grid { grid-template-columns: 1fr; }
+    .dashboard-cards { grid-template-columns: 1fr 1fr; }
+    .contact-wrap { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .books-page, .about-page, .dashboard { padding: 32px 20px; }
+    .form-card { padding: 32px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">📚 <span>Biblio</span>theca</div>
+  <ul class="nav-links">
+    <li><a onclick="showPage('home')" class="active" id="nav-home">Home</a></li>
+    <li><a onclick="showPage('books')" id="nav-books">Browse Books</a></li>
+    <li><a onclick="showPage('about')" id="nav-about">About</a></li>
+    <li><a onclick="showPage('contact')" id="nav-contact">Contact</a></li>
+    <li><a onclick="showPage('dashboard')" id="nav-dashboard" style="display:none">My Library</a></li>
+  </ul>
+  <div class="nav-cta">
+    <div class="user-bar" id="userBar">
+      <div class="user-avatar" id="userAvatar">?</div>
+      <span class="user-name" id="userName"></span>
+      <button class="btn btn-ghost" onclick="logout()" style="padding:7px 14px;font-size:0.8rem">Logout</button>
+    </div>
+    <div id="authButtons">
+      <button class="btn btn-ghost" onclick="showPage('login')">Login</button>
+      <button class="btn btn-primary" onclick="showPage('register')">Register</button>
+    </div>
+  </div>
+</nav>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- HOME PAGE -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-grid"></div>
+    <div class="hero-content">
+      <div>
+        <div class="hero-tag">✦ Digital Library Platform</div>
+        <h1 class="hero-title">Your World of<br>Knowledge <em>Awaits</em></h1>
+        <p class="hero-desc">Discover, borrow, and return thousands of books — all from the comfort of your home. Modern library management with WhatsApp notifications.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary btn-lg" onclick="showPage('register')">Get Started Free</button>
+          <button class="btn btn-ghost btn-lg" onclick="showPage('books')">Browse Books</button>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-item">
+            <span class="stat-num">12K+</span>
+            <span class="stat-label">Books</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num">3.4K</span>
+            <span class="stat-label">Members</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num">98%</span>
+            <span class="stat-label">Satisfaction</span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="book-stack">
+          <div class="book-card-vis">
+            <div class="book-genre">Science Fiction</div>
+            <div class="book-title-vis">Dune</div>
+            <div class="book-author-vis">Frank Herbert</div>
+          </div>
+          <div class="book-card-vis">
+            <div class="book-genre">Classic</div>
+            <div class="book-title-vis">The Great Gatsby</div>
+            <div class="book-author-vis">F. Scott Fitzgerald</div>
+          </div>
+          <div class="book-card-vis">
+            <div class="book-genre">Mystery</div>
+            <div class="book-title-vis">The Name of the Rose</div>
+            <div class="book-author-vis">Umberto Eco</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEATURES -->
+  <div class="features-section">
+    <div class="section-label">Why Bibliotheca</div>
+    <h2 class="section-title">Everything you need in a<br>modern library</h2>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(201,168,76,0.1)">📖</div>
+        <h3>Vast Collection</h3>
+        <p>Over 12,000 books across all genres — fiction, non-fiction, science, history, and more.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(37,211,102,0.1)">💬</div>
+        <h3>WhatsApp Alerts</h3>
+        <p>Receive instant WhatsApp notifications when you book a title or your return date approaches.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(85,153,224,0.1)">🔄</div>
+        <h3>Easy Returns</h3>
+        <p>Return books with one click from your dashboard. Track due dates and avoid late fees effortlessly.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(224,85,85,0.1)">🔍</div>
+        <h3>Smart Search</h3>
+        <p>Find exactly what you're looking for with real-time search and genre filtering.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(168,85,224,0.1)">📊</div>
+        <h3>Reading Dashboard</h3>
+        <p>Track your reading history, active borrowings, and manage everything from one clean dashboard.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(224,168,85,0.1)">🏆</div>
+        <h3>Reading Streaks</h3>
+        <p>Build reading habits, earn badges, and track your progress over time with our streak system.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- REGISTER PAGE -->
+<div class="page" id="page-register">
+  <div class="form-page-wrap">
+    <div class="form-page-bg"></div>
+    <div class="form-card">
+      <div class="form-header">
+        <div class="hero-tag" style="margin-bottom:14px">✦ Join Bibliotheca</div>
+        <h2>Create Account</h2>
+        <p>Start your reading journey today. It's free forever.</p>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>First Name</label>
+          <input type="text" id="reg-fname" placeholder="John">
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          <input type="text" id="reg-lname" placeholder="Doe">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="reg-email" placeholder="john@example.com">
+      </div>
+      <div class="form-group">
+        <label>WhatsApp Number</label>
+        <input type="tel" id="reg-phone" placeholder="+91 98765 43210">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="reg-pass" placeholder="••••••••">
+        </div>
+        <div class="form-group">
+          <label>Confirm Password</label>
+          <input type="password" id="reg-cpass" placeholder="••••••••">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Favourite Genre</label>
+        <select id="reg-genre">
+          <option value="">Select genre</option>
+          <option>Fiction</option>
+          <option>Non-Fiction</option>
+          <option>Science Fiction</option>
+          <option>Mystery & Thriller</option>
+          <option>Biography</option>
+          <option>History</option>
+          <option>Self-Help</option>
+          <option>Science & Technology</option>
+          <option>Romance</option>
+          <option>Children's</option>
+        </select>
+      </div>
+      <button class="btn btn-primary btn-full btn-lg" onclick="handleRegister()">Create My Account</button>
+      <div class="wa-notice">
+        <span>💬</span>
+        <span><strong>WhatsApp alerts enabled</strong> — you'll get booking confirmations on your number.</span>
+      </div>
+      <div class="divider">or</div>
+      <div class="form-footer">Already have an account? <a onclick="showPage('login')">Sign in</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN PAGE -->
+<div class="page" id="page-login">
+  <div class="form-page-wrap">
+    <div class="form-page-bg"></div>
+    <div class="form-card">
+      <div class="form-header">
+        <div class="hero-tag" style="margin-bottom:14px">✦ Welcome Back</div>
+        <h2>Sign In</h2>
+        <p>Access your library, borrowed books, and reading history.</p>
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="log-email" placeholder="john@example.com">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="log-pass" placeholder="••••••••">
+      </div>
+      <div style="text-align:right;margin-bottom:20px">
+        <a style="font-size:0.8rem;color:var(--accent);cursor:pointer;text-decoration:none">Forgot password?</a>
+      </div>
+      <button class="btn btn-primary btn-full btn-lg" onclick="handleLogin()">Sign In</button>
+      <div class="divider">quick demo</div>
+      <button class="btn btn-ghost btn-full" onclick="demoLogin()" style="margin-bottom:16px">🎭 Try Demo Account</button>
+      <div class="form-footer">No account? <a onclick="showPage('register')">Register for free</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- BOOKS PAGE -->
+<div class="page" id="page-books">
+  <div class="books-page">
+    <div class="books-header">
+      <div>
+        <h1>Browse Books</h1>
+        <p style="color:var(--text-muted);margin-top:4px">Discover your next great read</p>
+      </div>
+      <div class="books-controls">
+        <div class="search-input">
+          <input type="text" id="searchBooks" placeholder="Search titles, authors..." oninput="filterBooks()">
+        </div>
+        <select id="filterGenre" onchange="filterBooks()" style="width:auto;min-width:160px">
+          <option value="">All Genres</option>
+          <option>Fiction</option>
+          <option>Non-Fiction</option>
+          <option>Science Fiction</option>
+          <option>Mystery</option>
+          <option>Biography</option>
+          <option>History</option>
+          <option>Self-Help</option>
+          <option>Science</option>
+          <option>Romance</option>
+          <option>Children's</option>
+        </select>
+      </div>
+    </div>
+    <div class="books-grid" id="booksGrid"></div>
+  </div>
+</div>
+
+<!-- ABOUT PAGE -->
+<div class="page" id="page-about">
+  <div class="about-page">
+    <div class="about-hero">
+      <div class="hero-tag" style="margin:0 auto 20px">✦ Our Story</div>
+      <h1>We believe <em>knowledge</em><br>should be accessible to all</h1>
+      <p>Bibliotheca was founded in 2021 with a simple mission: bring the joy and accessibility of a modern library to everyone, everywhere — with the convenience of technology.</p>
+    </div>
+    <div class="about-grid">
+      <div class="about-card">
+        <h3>🎯 Our Mission</h3>
+        <p>To democratize access to books and knowledge by creating a digital-first library experience that is intuitive, fast, and delightful to use. We believe reading changes lives, and we're here to make it easier.</p>
+      </div>
+      <div class="about-card">
+        <h3>🌱 Our Vision</h3>
+        <p>A world where every person — regardless of location or circumstance — has access to a world-class library. We're building the infrastructure for a more literate and informed society.</p>
+      </div>
+      <div class="about-card">
+        <h3>💡 What Makes Us Different</h3>
+        <p>We combine the warmth of a traditional library with the power of modern technology. Real-time WhatsApp notifications, smart recommendations, and a beautifully designed experience set us apart.</p>
+      </div>
+      <div class="about-card">
+        <h3>📈 By The Numbers</h3>
+        <p>12,000+ books in our collection, 3,400+ active members, 45,000+ books borrowed since launch, and a 98% member satisfaction rating. We're growing every day — and we'd love for you to join us.</p>
+      </div>
+    </div>
+    <div class="section-label" style="text-align:center">Our Team</div>
+    <h2 class="section-title" style="text-align:center;margin-top:8px">The people behind Bibliotheca</h2>
+    <div class="team-grid">
+      <div class="team-card">
+        <div class="team-avatar">👩‍💼</div>
+        <h4>Priya Sharma</h4>
+        <div class="role">Founder & CEO</div>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar">👨‍💻</div>
+        <h4>Arjun Mehta</h4>
+        <div class="role">Lead Developer</div>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar">👩‍🎨</div>
+        <h4>Sara Patel</h4>
+        <div class="role">Head of Design</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONTACT PAGE -->
+<div class="page" id="page-contact">
+  <div class="contact-wrap">
+    <div class="contact-info">
+      <div class="hero-tag" style="margin-bottom:20px">✦ Get In Touch</div>
+      <h1>We'd love to<br>hear from you</h1>
+      <p>Have a question, suggestion, or want to partner with us? Send us a message and we'll get back to you within 24 hours.</p>
+      <div class="contact-items">
+        <div class="contact-item">
+          <div class="contact-item-icon">📧</div>
+          <div class="contact-item-text">
+            <h4>Email Us</h4>
+            <p>hello@bibliotheca.app</p>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="contact-item-icon">💬</div>
+          <div class="contact-item-text">
+            <h4>WhatsApp</h4>
+            <p>+91 99999 88888</p>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="contact-item-icon">📍</div>
+          <div class="contact-item-text">
+            <h4>Office</h4>
+            <p>Ahmedabad, Gujarat, India</p>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="contact-item-icon">🕐</div>
+          <div class="contact-item-text">
+            <h4>Hours</h4>
+            <p>Mon–Sat, 9 AM – 6 PM IST</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="form-card" style="margin-top:0">
+      <div class="form-header">
+        <h2>Send a Message</h2>
+        <p>We read every message and respond personally.</p>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>First Name</label>
+          <input type="text" id="con-fname" placeholder="John">
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          <input type="text" id="con-lname" placeholder="Doe">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="con-email" placeholder="john@example.com">
+      </div>
+      <div class="form-group">
+        <label>Subject</label>
+        <select id="con-subject">
+          <option value="">Select a subject</option>
+          <option>General Inquiry</option>
+          <option>Book Suggestion</option>
+          <option>Technical Issue</option>
+          <option>Account Help</option>
+          <option>Partnership</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Message</label>
+        <textarea id="con-message" placeholder="Tell us what's on your mind..."></textarea>
+      </div>
+      <button class="btn btn-primary btn-full btn-lg" onclick="handleContact()">Send Message ✉️</button>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD PAGE -->
+<div class="page" id="page-dashboard">
+  <div class="dashboard">
+    <div class="dashboard-header">
+      <h1>My Library 📚</h1>
+      <p style="color:var(--text-muted)" id="dashWelcome">Welcome back!</p>
+    </div>
+    <div class="dashboard-cards">
+      <div class="d-card">
+        <div class="d-label">Currently Borrowed</div>
+        <div class="d-value" id="stat-borrowed">0</div>
+      </div>
+      <div class="d-card">
+        <div class="d-label">Books Returned</div>
+        <div class="d-value" id="stat-returned">0</div>
+      </div>
+      <div class="d-card">
+        <div class="d-label">Reading Streak</div>
+        <div class="d-value">7 🔥</div>
+      </div>
+      <div class="d-card">
+        <div class="d-label">Member Since</div>
+        <div class="d-value" style="font-size:1rem;padding-top:10px" id="stat-since">—</div>
+      </div>
+    </div>
+    <div class="my-books-section">
+      <h2>Currently Borrowed</h2>
+      <div id="myBooksList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- BOOK BOOKING MODAL -->
+<div class="modal-overlay" id="bookModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-book-info">
+      <div class="modal-book-cover" id="modalCover"></div>
+      <div class="modal-book-details">
+        <h3 id="modalTitle"></h3>
+        <div class="author" id="modalAuthor"></div>
+        <div class="book-genre-tag" id="modalGenre"></div>
+        <div style="margin-top:10px;font-size:0.85rem;color:var(--text-muted)">
+          <span id="modalRating"></span> · <span id="modalPages"></span>
+        </div>
+      </div>
+    </div>
+    <div id="modalAlreadyBorrowed" style="display:none">
+      <div style="background:rgba(85,201,154,0.1);border:1px solid rgba(85,201,154,0.3);border-radius:10px;padding:14px 18px;font-size:0.875rem;margin-bottom:16px;color:var(--success)">
+        ✅ You currently have this book borrowed.
+      </div>
+      <button class="btn btn-danger btn-full btn-lg" onclick="returnBook()">Return This Book</button>
+    </div>
+    <div id="modalBookingForm">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Borrow From</label>
+          <input type="date" id="bookFrom">
+        </div>
+        <div class="form-group">
+          <label>Return By</label>
+          <input type="date" id="bookTo">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>WhatsApp Number</label>
+        <input type="tel" id="bookPhone" placeholder="+91 98765 43210">
+      </div>
+      <button class="btn btn-primary btn-full btn-lg" onclick="confirmBooking()">Confirm Booking 📚</button>
+      <div class="wa-notice" style="margin-top:14px">
+        <span>💬</span>
+        <span>A WhatsApp confirmation will be sent to your number upon booking.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== STATE =====================
+let currentUser = null;
+let myBooks = [];
+let returnedCount = 0;
+let selectedBook = null;
+const today = new Date();
+
+// ===================== BOOKS DATA =====================
+const books = [
+  { id:1, title:"The Name of the Rose", author:"Umberto Eco", genre:"Mystery", emoji:"🌹", color:"#1a1020", border:"rgba(168,85,224,0.3)", available:true, rating:"⭐ 4.9", pages:"502 pages" },
+  { id:2, title:"Dune", author:"Frank Herbert", genre:"Science Fiction", emoji:"🏜️", color:"#1a1510", border:"rgba(201,168,76,0.4)", available:true, rating:"⭐ 5.0", pages:"688 pages" },
+  { id:3, title:"Sapiens", author:"Yuval Noah Harari", genre:"History", emoji:"🧠", color:"#101a1a", border:"rgba(85,201,154,0.3)", available:true, rating:"⭐ 4.8", pages:"443 pages" },
+  { id:4, title:"Atomic Habits", author:"James Clear", genre:"Self-Help", emoji:"⚡", color:"#1a1010", border:"rgba(224,85,85,0.3)", available:true, rating:"⭐ 4.9", pages:"320 pages" },
+  { id:5, title:"The Great Gatsby", author:"F. Scott Fitzgerald", genre:"Fiction", emoji:"🥂", color:"#101520", border:"rgba(85,153,224,0.3)", available:true, rating:"⭐ 4.6", pages:"180 pages" },
+  { id:6, title:"Sherlock Holmes", author:"Arthur Conan Doyle", genre:"Mystery", emoji:"🔍", color:"#15150a", border:"rgba(201,168,76,0.3)", available:false, rating:"⭐ 4.8", pages:"307 pages" },
+  { id:7, title:"A Brief History of Time", author:"Stephen Hawking", genre:"Science", emoji:"🌌", color:"#0a101a", border:"rgba(85,153,224,0.3)", available:true, rating:"⭐ 4.7", pages:"212 pages" },
+  { id:8, title:"Pride and Prejudice", author:"Jane Austen", genre:"Romance", emoji:"💌", color:"#1a0a15", border:"rgba(224,85,153,0.3)", available:true, rating:"⭐ 4.7", pages:"432 pages" },
+  { id:9, title:"Steve Jobs", author:"Walter Isaacson", genre:"Biography", emoji:"🍎", color:"#0a1510", border:"rgba(85,201,154,0.3)", available:true, rating:"⭐ 4.5", pages:"656 pages" },
+  { id:10, title:"Rich Dad Poor Dad", author:"Robert Kiyosaki", genre:"Self-Help", emoji:"💰", color:"#15100a", border:"rgba(201,168,76,0.3)", available:true, rating:"⭐ 4.6", pages:"336 pages" },
+  { id:11, title:"1984", author:"George Orwell", genre:"Fiction", emoji:"👁️", color:"#0f0f0f", border:"rgba(180,180,180,0.25)", available:false, rating:"⭐ 4.9", pages:"328 pages" },
+  { id:12, title:"The Alchemist", author:"Paulo Coelho", genre:"Fiction", emoji:"✨", color:"#1a1505", border:"rgba(201,168,76,0.3)", available:true, rating:"⭐ 4.7", pages:"208 pages" },
+];
+
+// ===================== RENDER BOOKS =====================
+function renderBooks(list) {
+  const grid = document.getElementById('booksGrid');
+  if(!list.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📭</div><h3>No books found</h3><p>Try a different search or genre.</p></div>`;
+    return;
+  }
+  grid.innerHTML = list.map(b => `
+    <div class="book-card" onclick="openBookModal(${b.id})">
+      <div class="book-cover" style="background:linear-gradient(135deg,${b.color},#1a1a2a);border-bottom:1px solid ${b.border}">
+        <span style="position:relative;z-index:1;font-size:3.5rem">${b.emoji}</span>
+      </div>
+      <div class="book-info">
+        <div class="book-genre-tag">${b.genre}</div>
+        <div class="book-title">${b.title}</div>
+        <div class="book-author">${b.author}</div>
+        <div class="book-meta">
+          <div class="book-avail">
+            <div class="dot ${b.available ? 'dot-green' : 'dot-red'}"></div>
+            <span style="color:${b.available ? 'var(--success)' : 'var(--danger)'}">
+              ${b.available ? 'Available' : 'Borrowed'}
+            </span>
+          </div>
+          <div class="book-rating">${b.rating}</div>
+        </div>
+        <button class="btn ${b.available ? 'btn-primary' : 'btn-ghost'}" style="width:100%;font-size:0.8rem;padding:8px" onclick="event.stopPropagation();openBookModal(${b.id})">
+          ${b.available ? 'Book Now' : 'View Details'}
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterBooks() {
+  const q = document.getElementById('searchBooks').value.toLowerCase();
+  const genre = document.getElementById('filterGenre').value;
+  let list = books.filter(b =>
+    (!genre || b.genre === genre) &&
+    (!q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q))
+  );
+  renderBooks(list);
+}
+
+renderBooks(books);
+
+// ===================== MODAL =====================
+function openBookModal(id) {
+  selectedBook = books.find(b => b.id === id);
+  if (!selectedBook) return;
+
+  document.getElementById('modalCover').innerHTML = `<span style="font-size:2.5rem">${selectedBook.emoji}</span>`;
+  document.getElementById('modalCover').style.cssText = `width:80px;height:110px;border-radius:10px;background:linear-gradient(135deg,${selectedBook.color},#1a1a2a);border:1px solid ${selectedBook.border};display:flex;align-items:center;justify-content:center;flex-shrink:0`;
+  document.getElementById('modalTitle').textContent = selectedBook.title;
+  document.getElementById('modalAuthor').textContent = 'by ' + selectedBook.author;
+  document.getElementById('modalGenre').textContent = selectedBook.genre;
+  document.getElementById('modalRating').textContent = selectedBook.rating;
+  document.getElementById('modalPages').textContent = selectedBook.pages;
+
+  const alreadyBorrowed = myBooks.find(b => b.id === id);
+  document.getElementById('modalAlreadyBorrowed').style.display = alreadyBorrowed ? 'block' : 'none';
+  document.getElementById('modalBookingForm').style.display = alreadyBorrowed ? 'none' : (selectedBook.available ? 'block' : 'none');
+
+  if (!selectedBook.available && !alreadyBorrowed) {
+    document.getElementById('modalBookingForm').style.display = 'block';
+    document.getElementById('modalBookingForm').innerHTML = `<div style="background:rgba(224,85,85,0.1);border:1px solid rgba(224,85,85,0.3);border-radius:10px;padding:14px 18px;font-size:0.875rem;text-align:center;color:var(--danger)">⚠️ This book is currently borrowed by another member. Check back later!</div>`;
+  }
+
+  // Pre-fill dates
+  const from = new Date();
+  const to = new Date();
+  to.setDate(to.getDate() + 14);
+  if (document.getElementById('bookFrom')) {
+    document.getElementById('bookFrom').value = from.toISOString().split('T')[0];
+    document.getElementById('bookTo').value = to.toISOString().split('T')[0];
+  }
+
+  // Pre-fill phone if logged in
+  if (currentUser && document.getElementById('bookPhone')) {
+    document.getElementById('bookPhone').value = currentUser.phone || '';
+  }
+
+  document.getElementById('bookModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('bookModal').classList.remove('open');
+  selectedBook = null;
+}
+
+document.getElementById('bookModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ===================== BOOKING =====================
+function confirmBooking() {
+  if (!currentUser) {
+    closeModal();
+    showToast('error', 'Login Required', 'Please sign in to book a book.');
+    showPage('login');
+    return;
+  }
+
+  const phone = document.getElementById('bookPhone').value.trim();
+  const from = document.getElementById('bookFrom').value;
+  const to = document.getElementById('bookTo').value;
+
+  if (!phone) { showToast('error', 'Missing Info', 'Please enter your WhatsApp number.'); return; }
+  if (!from || !to) { showToast('error', 'Missing Dates', 'Please select borrow and return dates.'); return; }
+
+  // Mark book as borrowed
+  selectedBook.available = false;
+  myBooks.push({ ...selectedBook, dueDate: to, borrowedOn: from });
+
+  updateDashboard();
+  filterBooks();
+
+  // WhatsApp message
+  const msg = encodeURIComponent(
+    `📚 *Bibliotheca - Booking Confirmed!*\n\n` +
+    `Hello ${currentUser.name}! Your booking is confirmed.\n\n` +
+    `*Book:* ${selectedBook.title}\n` +
+    `*Author:* ${selectedBook.author}\n` +
+    `*Borrowed:* ${from}\n` +
+    `*Return By:* ${to}\n\n` +
+    `Thank you for using Bibliotheca! Happy reading! 😊`
+  );
+
+  closeModal();
+  showToast('success', 'Booking Confirmed! 🎉', `"${selectedBook.title}" is now yours until ${to}.`);
+
+  setTimeout(() => {
+    const waUrl = `https://wa.me/${phone.replace(/\D/g,'')}?text=${msg}`;
+    window.open(waUrl, '_blank');
+  }, 1000);
+}
+
+// ===================== RETURN BOOK =====================
+function returnBook() {
+  if (!selectedBook) return;
+  const idx = myBooks.findIndex(b => b.id === selectedBook.id);
+  if (idx > -1) {
+    myBooks.splice(idx, 1);
+    returnedCount++;
+    selectedBook.available = true;
+    updateDashboard();
+    filterBooks();
+    closeModal();
+    showToast('info', 'Book Returned', `"${selectedBook.title}" has been returned. Thank you!`);
+  }
+}
+
+// ===================== DASHBOARD =====================
+function updateDashboard() {
+  document.getElementById('stat-borrowed').textContent = myBooks.length;
+  document.getElementById('stat-returned').textContent = returnedCount;
+  if (currentUser) {
+    document.getElementById('dashWelcome').textContent = `Welcome back, ${currentUser.name}! Keep reading.`;
+    document.getElementById('stat-since').textContent = currentUser.since || '—';
+  }
+  const list = document.getElementById('myBooksList');
+  if (!myBooks.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><h3>No active borrowings</h3><p>Browse our collection and book your first title!</p><button class="btn btn-primary" style="margin-top:16px" onclick="showPage('books')">Browse Books</button></div>`;
+    return;
+  }
+  list.innerHTML = myBooks.map(b => `
+    <div class="my-book-row">
+      <div class="my-book-icon" style="background:linear-gradient(135deg,${b.color},#1a1a2a);border:1px solid ${b.border}">${b.emoji}</div>
+      <div class="my-book-info">
+        <h4>${b.title}</h4>
+        <p>by ${b.author} · ${b.genre}</p>
+      </div>
+      <div class="my-book-due">
+        <div class="due-label">Due Date</div>
+        <div class="due-date">${b.dueDate}</div>
+      </div>
+      <span class="badge badge-active">Active</span>
+      <button class="btn btn-danger" style="font-size:0.78rem;padding:7px 14px" onclick="quickReturn(${b.id})">Return</button>
+    </div>
+  `).join('');
+}
+
+function quickReturn(id) {
+  const idx = myBooks.findIndex(b => b.id === id);
+  if (idx > -1) {
+    const b = myBooks[idx];
+    b.available = true;
+    myBooks.splice(idx, 1);
+    returnedCount++;
+    const orig = books.find(bk => bk.id === id);
+    if (orig) orig.available = true;
+    updateDashboard();
+    filterBooks();
+    showToast('info', 'Book Returned', `"${b.title}" returned successfully.`);
+  }
+}
+
+// ===================== AUTH =====================
+const users = [];
+
+function handleRegister() {
+  const fname = document.getElementById('reg-fname').value.trim();
+  const lname = document.getElementById('reg-lname').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const phone = document.getElementById('reg-phone').value.trim();
+  const pass = document.getElementById('reg-pass').value;
+  const cpass = document.getElementById('reg-cpass').value;
+
+  if (!fname || !lname || !email || !phone || !pass) {
+    showToast('error', 'Missing Fields', 'Please fill in all required fields.');
+    return;
+  }
+  if (pass !== cpass) {
+    showToast('error', 'Password Mismatch', 'Passwords do not match.');
+    return;
+  }
+  if (pass.length < 6) {
+    showToast('error', 'Weak Password', 'Password must be at least 6 characters.');
+    return;
+  }
+
+  const user = {
+    name: fname + ' ' + lname,
+    email,
+    phone,
+    pass,
+    since: today.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+  };
+  users.push(user);
+  loginUser(user);
+  showToast('success', 'Account Created! 🎉', `Welcome to Bibliotheca, ${fname}!`);
+}
+
+function handleLogin() {
+  const email = document.getElementById('log-email').value.trim();
+  const pass = document.getElementById('log-pass').value;
+  const user = users.find(u => u.email === email && u.pass === pass);
+  if (!user) {
+    showToast('error', 'Login Failed', 'Invalid email or password. Try demo login.');
+    return;
+  }
+  loginUser(user);
+  showToast('success', 'Welcome Back! 👋', `Hello, ${user.name.split(' ')[0]}!`);
+}
+
+function demoLogin() {
+  const demo = { name: 'Demo User', email: 'demo@bibliotheca.app', phone: '+919876543210', since: 'Jan 2025' };
+  loginUser(demo);
+  showToast('success', 'Demo Mode Active 🎭', 'Explore all features freely!');
+}
+
+function loginUser(user) {
+  currentUser = user;
+  document.getElementById('authButtons').style.display = 'none';
+  document.getElementById('userBar').classList.add('visible');
+  document.getElementById('userName').textContent = user.name.split(' ')[0];
+  document.getElementById('userAvatar').textContent = user.name[0].toUpperCase();
+  document.getElementById('nav-dashboard').style.display = 'block';
+  updateDashboard();
+  showPage('dashboard');
+}
+
+function logout() {
+  currentUser = null;
+  myBooks = [];
+  returnedCount = 0;
+  books.forEach(b => { if (b.id !== 6 && b.id !== 11) b.available = true; });
+  document.getElementById('authButtons').style.display = 'flex';
+  document.getElementById('userBar').classList.remove('visible');
+  document.getElementById('nav-dashboard').style.display = 'none';
+  filterBooks();
+  showPage('home');
+  showToast('info', 'Logged Out', 'See you next time!');
+}
+
+// ===================== CONTACT =====================
+function handleContact() {
+  const fname = document.getElementById('con-fname').value.trim();
+  const email = document.getElementById('con-email').value.trim();
+  const msg = document.getElementById('con-message').value.trim();
+  if (!fname || !email || !msg) {
+    showToast('error', 'Missing Fields', 'Please fill in all required fields.');
+    return;
+  }
+  showToast('success', 'Message Sent! ✉️', 'We\'ll get back to you within 24 hours.');
+  document.getElementById('con-fname').value = '';
+  document.getElementById('con-lname').value = '';
+  document.getElementById('con-email').value = '';
+  document.getElementById('con-subject').value = '';
+  document.getElementById('con-message').value = '';
+}
+
+// ===================== PAGE ROUTING =====================
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const nav = document.getElementById('nav-' + page);
+  if (nav) nav.classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// ===================== TOAST =====================
+function showToast(type, title, msg) {
+  const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+  const container = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `
+    <span class="toast-icon">${icons[type] || '📢'}</span>
+    <div class="toast-content">
+      <div class="toast-title">${title}</div>
+      <div class="toast-msg">${msg}</div>
+    </div>
+  `;
+  container.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(100px)'; t.style.transition = 'all 0.3s'; setTimeout(() => t.remove(), 300); }, 4000);
+}
+
+// Set today's date for date inputs
+document.querySelectorAll('input[type="date"]').forEach(inp => {
+  inp.min = today.toISOString().split('T')[0];
+});
+</script>
+</body>
+</html>
